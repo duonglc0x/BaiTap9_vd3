@@ -1,0 +1,12 @@
+package com.vidu3.baitap3.controller;
+import com.vidu3.baitap3.dto.ProductDTO; import com.vidu3.baitap3.service.ProductService; import jakarta.validation.Valid; import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication; import org.springframework.stereotype.Controller; import org.springframework.ui.Model; import org.springframework.validation.BindingResult; import org.springframework.web.bind.annotation.*; import org.springframework.web.multipart.MultipartFile; import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+@Controller @RequestMapping("/products") @RequiredArgsConstructor public class ProductController {
+ private final ProductService products;
+ private boolean admin(Authentication a){return a.getAuthorities().stream().anyMatch(x -> x.getAuthority().equals("ROLE_ADMIN"));}
+ @GetMapping public String list(@RequestParam(defaultValue="") String keyword,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="10") int size,Model m,Authentication a){m.addAttribute("products",products.search(keyword,page,size)); m.addAttribute("keyword",keyword); m.addAttribute("size",Math.max(1,Math.min(size,100))); m.addAttribute("currentUser",a.getName()); m.addAttribute("admin",admin(a)); return "products/list";}
+ @GetMapping("/create") public String create(Model m){m.addAttribute("productDTO",new ProductDTO()); m.addAttribute("mode","create"); return "products/form";}
+ @GetMapping("/edit/{id}") public String edit(@PathVariable Long id,Model m,Authentication a){m.addAttribute("productDTO",products.get(id,a.getName(),admin(a))); m.addAttribute("mode","edit"); return "products/form";}
+ @PostMapping({"/create","/edit/{id}"}) public String save(@PathVariable(required=false) Long id,@Valid @ModelAttribute ProductDTO d,BindingResult r,@RequestParam(required=false) MultipartFile image,Model m,Authentication auth,RedirectAttributes a){if(!r.hasErrors()) try {products.save(id,d,image,auth.getName(),admin(auth)); a.addFlashAttribute("success","Đã lưu sản phẩm."); return "redirect:/products";} catch(IllegalArgumentException | IllegalStateException e){r.reject("product",e.getMessage());} d.setId(id); m.addAttribute("mode",id==null?"create":"edit"); return "products/form";}
+ @PostMapping("/delete/{id}") public String delete(@PathVariable Long id,Authentication auth,RedirectAttributes a){products.delete(id,auth.getName(),admin(auth)); a.addFlashAttribute("success","Đã xóa sản phẩm."); return "redirect:/products";}
+}

@@ -1,0 +1,11 @@
+package com.vidu3.baitap3.controller;
+import com.vidu3.baitap3.dto.UserDTO; import com.vidu3.baitap3.service.UserService; import jakarta.validation.Valid; import lombok.RequiredArgsConstructor; import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Controller; import org.springframework.ui.Model; import org.springframework.validation.BindingResult; import org.springframework.web.bind.annotation.*; import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+@Controller @RequestMapping("/users") @RequiredArgsConstructor public class UserController {
+ private final UserService users;
+ @GetMapping public String list(@RequestParam(defaultValue="") String keyword,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="10") int size,Model m){m.addAttribute("users",users.search(keyword,page,size)); m.addAttribute("keyword",keyword); m.addAttribute("size",Math.max(1,Math.min(size,100))); return "users/list";}
+ @GetMapping("/create") public String create(Model m){UserDTO d=new UserDTO(); d.setRoleName("ROLE_USER"); d.setEnabled(true); m.addAttribute("userDTO",d); m.addAttribute("mode","create"); return "users/form";}
+ @GetMapping("/edit/{id}") public String edit(@PathVariable Long id,Model m){m.addAttribute("userDTO",users.get(id)); m.addAttribute("mode","edit"); return "users/form";}
+ @PostMapping({"/create","/edit/{id}"}) public String save(@PathVariable(required=false) Long id,@Valid @ModelAttribute UserDTO d,BindingResult r,Model m,RedirectAttributes a){if(!r.hasErrors()) try {users.save(id,d); a.addFlashAttribute("success","Đã lưu người dùng."); return "redirect:/users";} catch(IllegalArgumentException e){r.reject("user",e.getMessage());} d.setId(id); m.addAttribute("mode",id==null?"create":"edit"); return "users/form";}
+ @PostMapping("/delete/{id}") public String delete(@PathVariable Long id,Authentication auth,RedirectAttributes a){try {if(users.get(id).getUsername().equals(auth.getName())) throw new IllegalArgumentException("Không thể xóa tài khoản đang đăng nhập."); users.delete(id); a.addFlashAttribute("success","Đã xóa người dùng.");} catch(IllegalArgumentException e){a.addFlashAttribute("error",e.getMessage());} return "redirect:/users";}
+}

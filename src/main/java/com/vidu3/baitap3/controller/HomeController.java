@@ -1,0 +1,3 @@
+package com.vidu3.baitap3.controller;
+import com.vidu3.baitap3.service.*; import lombok.RequiredArgsConstructor; import org.springframework.security.core.Authentication; import org.springframework.stereotype.Controller; import org.springframework.ui.Model; import org.springframework.web.bind.annotation.GetMapping;
+@Controller @RequiredArgsConstructor public class HomeController {private final UserService users; private final ProductService products; @GetMapping("/") public String home(Model m,Authentication a){m.addAttribute("userCount",users.count()); m.addAttribute("productCount",products.count()); m.addAttribute("myProductCount",products.countByUsername(a.getName())); return "home";}}
